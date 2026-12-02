@@ -1,12 +1,7 @@
 # Firmament
 
-Diaporama des plus belles images de l'univers. Une seule page : `index.html`.
+Diaporama de 50 images des archives NASA, ESA, Hubble et James Webb.
 
-Pour la voir en ligne :
-
-1. Settings
-2. Pages
-3. Branch : **main**, dossier **/** (root)
-4. Save
+Pour le voir en ligne : Settings → Pages → branche **main**, dossier **/** (root) → Save.
 
 Adresse : https://bsebz.github.io/firmament/
