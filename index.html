@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Firmament</title>
+  <meta name="description" content="Diaporama des plus belles images de l'univers, archives NASA, ESA, Hubble et James Webb." />
+  <meta name="theme-color" content="#07080c" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --void:#07080c; --ink:#f3efe6; --muted:#a39b8e; --gold:#d7b07a; --line:#2c2924; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--void); color: var(--ink); font-family: Outfit, system-ui, sans-serif; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    main { position: relative; min-height: 100dvh; overflow: hidden; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: fade .8s ease, drift 22s ease-out forwards; }
+    @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
+    @keyframes drift { from { transform: scale(1) } to { transform: scale(1.07) } }
+    .top, .bottom { position: absolute; inset-inline: 0; pointer-events: none; }
+    .top { top: 0; height: 9rem; background: linear-gradient(to bottom, rgba(7,8,12,.72), transparent); }
+    .bottom { bottom: 0; height: 70%; background: linear-gradient(to top, rgba(7,8,12,.94) 0%, rgba(7,8,12,.55) 42%, transparent); }
+    .bar { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--line); z-index: 2; }
+    .bar > i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; animation: fill 9s linear forwards; }
+    .bar > i.off { animation-play-state: paused; }
+    @keyframes fill { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+    header, .filters, section { position: absolute; z-index: 2; left: 0; right: 0; }
+    header { top: 0; display: flex; justify-content: space-between; gap: 1rem; padding: 1.2rem 1rem 0; }
+    h1.logo { margin: 0; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: 2rem; line-height: 1; }
+    .sub { margin: .35rem 0 0; color: var(--muted); font-size: .9rem; }
+    .filters { top: 5.2rem; display: flex; gap: .5rem; overflow-x: auto; padding: 0 1rem; }
+    .filters button, .nav button, .source { border: 1px solid var(--line); background: rgba(7,8,12,.6); border-radius: 999px; }
+    .filters button { height: 40px; padding: 0 1rem; flex: none; }
+    .filters button.on { background: var(--gold); color: var(--void); border-color: var(--gold); }
+    section { bottom: 0; padding: 0 1rem 1rem; }
+    .meta { margin: 0; color: var(--gold); letter-spacing: .14em; text-transform: uppercase; font-size: .72rem; }
+    section h2 { margin: .4rem 0 0; max-width: 40rem; font-family: "Instrument Serif", Georgia, serif; font-weight: 400; font-size: clamp(1.7rem, 6vw, 3rem); line-height: 1.05; }
+    .cap { margin: .7rem 0 0; max-width: 42rem; color: var(--muted); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .credit { margin: .4rem 0 0; color: var(--muted); font-size: .75rem; }
+    .nav { margin-top: .9rem; display: flex; align-items: center; gap: .5rem; }
+    .nav button { width: 44px; height: 44px; }
+    .nav .play { background: var(--gold); color: var(--void); border-color: var(--gold); }
+    .source { margin-left: auto; height: 44px; padding: 0 1rem; display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; color: var(--ink); }
+    .rail { margin-top: .8rem; display: flex; gap: .45rem; overflow-x: auto; padding-bottom: .2rem; }
+    .rail button { width: 76px; height: 52px; padding: 0; border-radius: 8px; border: 1px solid transparent; overflow: hidden; opacity: .7; flex: none; background: none; }
+    .rail button.on { border-color: var(--gold); opacity: 1; }
+    .rail img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    @media (prefers-reduced-motion: reduce) { .shot, .bar > i { animation: none; } }
+  </style>
+</head>
+<body>
+  <main id="app">
+    <img id="shot" class="shot" alt="" />
+    <div class="top"></div>
+    <div class="bottom"></div>
+    <div class="bar"><i id="prog"></i></div>
+    <header>
+      <div>
+        <h1 class="logo">Firmament</h1>
+        <p class="sub">Archives NASA, ESA, Hubble, Webb</p>
+      </div>
+    </header>
+    <div class="filters" id="filters"></div>
+    <section>
+      <p class="meta" id="meta"></p>
+      <h2 id="title"></h2>
+      <p class="cap" id="cap"></p>
+      <p class="credit" id="credit"></p>
+      <div class="nav">
+        <button type="button" id="prev" aria-label="Image précédente">‹</button>
+        <button type="button" class="play" id="play" aria-label="Pause">❚❚</button>
+        <button type="button" id="next" aria-label="Image suivante">›</button>
+        <a class="source" id="source" target="_blank" rel="noreferrer">Archive ↗</a>
+      </div>
+      <div class="rail" id="rail"></div>
+    </section>
+  </main>
+  <script>
+    const SLIDES = [
+      { src: "Webb", year: "2022", title: "Falaises cosmiques", caption: "Bord d'une cavité creusée par de jeunes étoiles dans la nébuleuse de la Carène, à environ 7 600 années-lumière.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2208a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2208a.jpg", frame: "center 45%" },
+      { src: "Webb", year: "2022", title: "Le premier champ profond", caption: "L'amas SMACS 0723 courbe la lumière de galaxies dont certaines datent de moins d'un milliard d'années après le Big Bang.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2201a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2201a.jpg", frame: "center" },
+      { src: "Webb", year: "2022", title: "Piliers de la Création", caption: "Colonnes de gaz et de poussière dans la nébuleuse de l'Aigle, à 6 500 années-lumière.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2216c/", image: "https://cdn.esawebb.org/archives/images/screen/weic2216c.jpg", frame: "center 35%" },
+      { src: "Hubble", year: "2014", title: "Les mêmes piliers, vingt ans plus tôt", caption: "Le regard de Hubble en lumière visible. Webb, lui, traverse la poussière.", credit: "NASA · ESA · Hubble Heritage Team", page: "https://esahubble.org/images/heic1501a/", image: "https://cdn.esahubble.org/archives/images/screen/heic1501a.jpg", frame: "center 30%" },
+      { src: "Webb", year: "2023", title: "Rho Ophiuchi", caption: "La pouponnière d'étoiles la plus proche de nous, à environ 390 années-lumière.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2316a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2316a.jpg", frame: "center 40%" },
+      { src: "Webb", year: "2022", title: "Quintette de Stephan", caption: "Cinq galaxies en conversation gravitationnelle. Le choc de leurs gaz est visible dans l'infrarouge.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2218a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2218a.jpg", frame: "center" },
+      { src: "Webb", year: "2022", title: "Galaxie de la Roue de chariot", caption: "Une collision a lancé un anneau d'étoiles neuves, à environ 500 millions d'années-lumière.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2211a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2211a.jpg", frame: "center" },
+      { src: "Webb", year: "2022", title: "Anneau austral", caption: "Une étoile en fin de vie a rejeté ses couches. Deux étoiles au centre, dont une cachée dans la poussière.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2206a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2206a.jpg", frame: "center" },
+      { src: "Webb", year: "2024", title: "Tête de Cheval", caption: "Le nuage sombre de Barnard 33, dans Orion, vu par Webb à travers la poussière.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2411a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2411a.jpg", frame: "center 42%" },
+      { src: "Webb", year: "2022", title: "Nébuleuse de la Tarentule", caption: "La région de formation d'étoiles la plus active du Groupe local, dans le Grand Nuage de Magellan.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2212a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2212a.jpg", frame: "center 40%" },
+      { src: "Hubble", year: "2006", title: "Nébuleuse d'Orion", caption: "Mosaïque Hubble de la nurserie la plus lumineuse du ciel d'hiver, à environ 1 350 années-lumière.", credit: "NASA · ESA · M. Robberto", page: "https://esahubble.org/images/heic0601a/", image: "https://cdn.esahubble.org/archives/images/screen/heic0601a.jpg", frame: "center" },
+      { src: "Webb", year: "2024", title: "Galaxie fantôme", caption: "Messier 74, spirale vue de face à 32 millions d'années-lumière.", credit: "ESA · Webb · NASA · CSA", page: "https://esawebb.org/images/potm2406a/", image: "https://cdn.esawebb.org/archives/images/screen/potm2406a.jpg", frame: "center" },
+      { src: "Hubble", year: "2003", title: "Galaxie du Sombrero", caption: "Messier 104, un disque vu par la tranche. Environ 28 millions d'années-lumière.", credit: "NASA · Hubble Heritage Team", page: "https://esahubble.org/images/opo0328a/", image: "https://cdn.esahubble.org/archives/images/screen/opo0328a.jpg", frame: "center 55%" },
+      { src: "Hubble", year: "2005", title: "Galaxie du Tourbillon", caption: "Messier 51 et sa compagne. Les bras bleus sont des régions de naissance stellaire.", credit: "NASA · ESA · S. Beckwith", page: "https://esahubble.org/images/heic0506a/", image: "https://cdn.esahubble.org/archives/images/screen/heic0506a.jpg", frame: "center" },
+      { src: "Hubble", year: "2015", title: "Westerlund 2", caption: "Amas de jeunes étoiles massives dans la nébuleuse de la Gomme.", credit: "NASA · ESA · Hubble Heritage Team", page: "https://esahubble.org/images/heic1509a/", image: "https://cdn.esahubble.org/archives/images/screen/heic1509a.jpg", frame: "center" },
+      { src: "Webb", year: "2022", title: "La Carène, autre lumière", caption: "Les mêmes falaises vues en infrarouge moyen. La poussière chaude prend le pas sur les étoiles.", credit: "NASA · ESA · CSA · STScI", page: "https://esawebb.org/images/weic2205a/", image: "https://cdn.esawebb.org/archives/images/screen/weic2205a.jpg", frame: "center" }
+    ];
+    const filters = ["Tout", "Webb", "Hubble"];
+    let filter = "Tout", index = 0, playing = true, touchX = null, timer = 0;
+    const $ = (id) => document.getElementById(id);
+    const visible = () => filter === "Tout" ? SLIDES : SLIDES.filter((s) => s.src === filter);
+    function show() {
+      const list = visible();
+      if (!list.length) return;
+      index = (index + list.length) % list.length;
+      const s = list[index];
+      const img = $("shot");
+      img.src = s.image;
+      img.alt = s.title;
+      img.style.objectPosition = s.frame;
+      img.style.animation = "none";
+      void img.offsetWidth;
+      img.style.animation = "";
+      $("meta").textContent = s.src + " · " + s.year + " · " + String(index + 1).padStart(2, "0") + " / " + String(list.length).padStart(2, "0");
+      $("title").textContent = s.title;
+      $("cap").textContent = s.caption;
+      $("credit").textContent = s.credit;
+      $("source").href = s.page;
+      const prog = $("prog");
+      prog.className = playing ? "" : "off";
+      prog.style.animation = "none";
+      void prog.offsetWidth;
+      prog.style.animation = "";
+      $("rail").innerHTML = "";
+      list.forEach((slide, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = i === index ? "on" : "";
+        b.setAttribute("aria-label", slide.title);
+        const im = document.createElement("img");
+        im.src = slide.image;
+        im.alt = "";
+        b.appendChild(im);
+        b.onclick = () => { index = i; show(); arm(); };
+        $("rail").appendChild(b);
+      });
+      const next = list[(index + 1) % list.length];
+      const pre = new Image();
+      pre.src = next.image;
+    }
+    function arm() {
+      clearInterval(timer);
+      if (!playing) return;
+      timer = setInterval(() => { index += 1; show(); }, 9000);
+    }
+    function step(d) { index += d; show(); arm(); }
+    $("filters").innerHTML = filters.map((name) => '<button type="button" data-f="' + name + '"' + (name === "Tout" ? ' class="on"' : "") + ">" + name + "</button>").join("");
+    $("filters").onclick = (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      filter = b.dataset.f;
+      index = 0;
+      [...$("filters").children].forEach((el) => el.classList.toggle("on", el === b));
+      show(); arm();
+    };
+    $("prev").onclick = () => step(-1);
+    $("next").onclick = () => step(1);
+    $("play").onclick = () => {
+      playing = !playing;
+      $("play").textContent = playing ? "❚❚" : "▶";
+      $("play").setAttribute("aria-label", playing ? "Pause" : "Lecture");
+      $("prog").classList.toggle("off", !playing);
+      arm();
+    };
+    addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+      if (e.key === " ") { e.preventDefault(); $("play").click(); }
+    });
+    const app = $("app");
+    app.ontouchstart = (e) => { touchX = e.changedTouches[0].clientX; };
+    app.ontouchend = (e) => {
+      if (touchX == null) return;
+      const dx = e.changedTouches[0].clientX - touchX;
+      if (dx > 48) step(-1);
+      if (dx < -48) step(1);
+      touchX = null;
+    };
+    show(); arm();
+  </script>
+</body>
+</html>
